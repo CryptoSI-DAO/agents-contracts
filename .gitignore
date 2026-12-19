@@ -3,3 +3,4 @@ broadcast/
 out/
 lib/
 .env
+deploy-arbsepolia.sh
