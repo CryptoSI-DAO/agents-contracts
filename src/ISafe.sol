@@ -18,6 +18,8 @@ interface ISafe {
 
     function isModuleEnabled(address module) external view returns (bool);
 
+    function enableModule(address module) external;
+
     function getOwners() external view returns (address[] memory);
 
     function changeOwner(address prevOwner, address oldOwner, address newOwner) external;

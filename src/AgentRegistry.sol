@@ -72,7 +72,8 @@ contract AgentRegistry {
         if (_agents[address(safe)].status != Status.None) revert AlreadyRegistered();
         if (!feeRouter.isPaid(address(safe))) revert FeeNotPaid();
 
-        module = new AgentSessionModule(safe, msg.sender, dao, address(this));
+        module = new AgentSessionModule(address(this));
+        module.initialize(safe, msg.sender, dao);
         module.startSession(agentKey, sessionExpiry, perTxCap, dailyCap);
 
         _agents[address(safe)] = Agent({

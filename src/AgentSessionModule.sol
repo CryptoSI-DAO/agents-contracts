@@ -42,10 +42,11 @@ contract AgentSessionModule {
     }
 
     // --------------------------------------------------------------- state
-    ISafe public immutable safe;
+    ISafe public safe;
     address public guardian;
     address public dao; // kill-switch executor (DAO treasurer/agent)
-    address public registry; // AgentRegistry, notified on revoke
+    address public immutable registry; // AgentRegistry, notified on revoke
+    bool public initialized;
 
     Session private _session;
     mapping(address => bool) public targetAllowed;
@@ -71,6 +72,7 @@ contract AgentSessionModule {
     error NotGuardian();
     error NotDao();
     error NotSafe();
+    error AlreadyInitialized();
     error SessionInactive();
     error SessionExpired();
     error SessionPaused();
@@ -100,12 +102,21 @@ contract AgentSessionModule {
     }
 
     // ---------------------------------------------------------- contructor
-    constructor(ISafe safe_, address guardian_, address dao_, address registry_) {
+    constructor(address registry_) {
+        registry = registry_;
+    }
+
+    /**
+     * @notice Once-only wiring, called by the registry that deployed this
+     *         module. Before initialize() the module is inert.
+     */
+    function initialize(ISafe safe_, address guardian_, address dao_) external {
+        if (initialized) revert AlreadyInitialized();
+        if (msg.sender != registry) revert NotGuardian();
+        initialized = true;
         safe = safe_;
         guardian = guardian_;
         dao = dao_;
-        registry = registry_;
-        _session.active = false; // set via rotateSession at onboarding
     }
 
     // ------------------------------------------------------- session admin
