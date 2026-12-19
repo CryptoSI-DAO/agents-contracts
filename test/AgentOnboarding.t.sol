@@ -110,7 +110,7 @@ contract Harness is Test {
         vm.deal(address(safe), 1 ether);
 
         // guardian grants one (target, selector) via 2-of-2 widen with agent co-signature
-        bytes32 digest = keccak256(abi.encode("CSI_WIDEN_TARGET_V1", address(safe), targetSwap, bytes4(0)));
+        bytes32 digest = keccak256(abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, address(safe), targetSwap, bytes4(0)));
         bytes32 ethMsg = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", digest));
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(agentPk, ethMsg);
         vm.prank(guardianAddr);
@@ -124,7 +124,7 @@ contract Harness is Test {
     }
 
     function _widenDigest(address sk, uint64 exp, uint256 ptx, uint256 day) internal view returns (bytes32) {
-        return keccak256(abi.encode("CSI_WIDEN_SESSION_V1", address(safe), sk, exp, ptx, day));
+        return keccak256(abi.encode("CSI_WIDEN_SESSION_V1", block.chainid, address(safe), sk, exp, ptx, day));
     }
 }
 
@@ -197,6 +197,21 @@ contract AgentSessionModuleTest is Harness {
         vm.prank(guardianAddr);
         vm.expectRevert(AgentSessionModule.InvalidSignature.selector);
         moduleB.widenSession(agentKey, uint64(block.timestamp + 30 days), perTxCap, newCap, sig);
+    }
+
+    /// 4b. widening signature cannot replay on another chain (chain-bound digests)
+    function test_Revert_WidenSigReplaysOnDifferentChain() public {
+        uint256 newCap = dailyCap * 2;
+        uint64 newExp = uint64(block.timestamp + 30 days);
+        bytes memory sig = _sig(_widenDigest(agentKey, newExp, perTxCap, newCap)); // signed for current chain
+        uint256 originalChain = block.chainid;
+        vm.chainId(originalChain + 1); // simulate the same call on another chain
+        vm.prank(guardianAddr);
+        vm.expectRevert(AgentSessionModule.InvalidSignature.selector);
+        module.widenSession(agentKey, newExp, perTxCap, newCap, sig);
+        vm.chainId(originalChain); // same sig is valid back on the home chain
+        vm.prank(guardianAddr);
+        module.widenSession(agentKey, newExp, perTxCap, newCap, sig);
     }
 
     /// 5. guardian cannot sign/execute as the agent; no generic exec path

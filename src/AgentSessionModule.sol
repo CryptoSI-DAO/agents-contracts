@@ -156,6 +156,7 @@ contract AgentSessionModule {
         bytes32 digest = keccak256(
             abi.encode(
                 "CSI_WIDEN_SESSION_V1",
+                block.chainid,
                 address(safe),
                 sessionKey,
                 expiresAt,
@@ -179,7 +180,7 @@ contract AgentSessionModule {
         bytes calldata agentSignature
     ) external onlyGuardian {
         bytes32 digest = keccak256(
-            abi.encode("CSI_WIDEN_TARGET_V1", address(safe), target, selector)
+            abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, address(safe), target, selector)
         );
         if (!_isSignedByAgent(_toEthSignedMessage(digest), agentSignature)) {
             revert InvalidSignature();
@@ -212,7 +213,7 @@ contract AgentSessionModule {
 
     function changeGuardian(address newGuardian, bytes calldata agentSignature) external onlyGuardian {
         bytes32 digest = keccak256(
-            abi.encode("CSI_CHANGE_GUARDIAN_V1", address(safe), newGuardian)
+            abi.encode("CSI_CHANGE_GUARDIAN_V1", block.chainid, address(safe), newGuardian)
         );
         if (!_isSignedByAgent(_toEthSignedMessage(digest), agentSignature)) {
             revert InvalidSignature();
