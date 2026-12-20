@@ -57,10 +57,8 @@ contract AppFlowE2E is Script {
         vm.startBroadcast(guardianPk);
         address[] memory owners = new address[](1);
         owners[0] = agentAddr;
-        bytes memory setup = abi.encodeCall(
-            Safe.setup,
-            (owners, 1, address(0), "", address(0), address(0), 0, payable(address(0)))
-        );
+        bytes memory setup =
+            abi.encodeCall(Safe.setup, (owners, 1, address(0), "", address(0), address(0), 0, payable(address(0))));
         SafeProxyFactory factory = SafeProxyFactory(FACTORY);
         address safe = address(factory.createProxyWithNonce(SINGLETON, setup, block.timestamp));
         console2.log("safe deployed :", safe);
