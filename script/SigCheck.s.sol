@@ -15,9 +15,7 @@ contract SigCheck is Script {
         bytes memory sig = vm.envBytes("WIDEN_SIG");
 
         console.log("sig length:", sig.length);
-        bytes32 digest = keccak256(
-            abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, safeAddr, target, bytes4(0))
-        );
+        bytes32 digest = keccak256(abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, safeAddr, target, bytes4(0)));
         bytes32 message = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", digest));
 
         require(sig.length == 65, "bad sig length");

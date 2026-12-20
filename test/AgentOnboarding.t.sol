@@ -22,20 +22,26 @@ contract CrddToken is IERC20 {
         balanceOf[to] += v;
         emit Transfer(address(0), to, v);
     }
+
     function approve(address s, uint256 v) external returns (bool) {
         allowance[msg.sender][s] = v;
         emit Approval(msg.sender, s, v);
         return true;
     }
+
     function transferFrom(address f, address t, uint256 v) external returns (bool) {
         require(balanceOf[f] >= v && allowance[f][msg.sender] >= v, "CRDD: transfer");
-        balanceOf[f] -= v; allowance[f][msg.sender] -= v; balanceOf[t] += v;
+        balanceOf[f] -= v;
+        allowance[f][msg.sender] -= v;
+        balanceOf[t] += v;
         emit Transfer(f, t, v);
         return true;
     }
+
     function transfer(address t, uint256 v) external returns (bool) {
         require(balanceOf[msg.sender] >= v, "CRDD: transfer");
-        balanceOf[msg.sender] -= v; balanceOf[t] += v;
+        balanceOf[msg.sender] -= v;
+        balanceOf[t] += v;
         emit Transfer(msg.sender, t, v);
         return true;
     }
@@ -48,7 +54,11 @@ contract OracleStub is IPriceOracle {
 contract RouterStub {
     CrddToken public crdd;
     uint256 public rate = 2000e18; // CRDD per ETH (stub units)
-    constructor(CrddToken c) { crdd = c; }
+
+    constructor(CrddToken c) {
+        crdd = c;
+    }
+
     function swapEthForCrdd(uint256 minOut) external payable returns (uint256) {
         uint256 out = (msg.value * rate) / 1e18;
         require(out >= minOut, "slippage");
@@ -101,8 +111,13 @@ contract Harness is Test {
         // onboarding: guardian creates agent (module deployed + session started)
         vm.prank(guardianAddr);
         module = registry.createAgent(
-            ISafe(address(safe)), "Libra", "ipfs://mandate", agentKey,
-            uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safe)),
+            "Libra",
+            "ipfs://mandate",
+            agentKey,
+            uint64(block.timestamp + 90 days),
+            perTxCap,
+            dailyCap
         );
         safe.enableModule(address(module));
 
@@ -110,7 +125,8 @@ contract Harness is Test {
         vm.deal(address(safe), 1 ether);
 
         // guardian grants one (target, selector) via 2-of-2 widen with agent co-signature
-        bytes32 digest = keccak256(abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, address(safe), targetSwap, bytes4(0)));
+        bytes32 digest =
+            keccak256(abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, address(safe), targetSwap, bytes4(0)));
         bytes32 ethMsg = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", digest));
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(agentPk, ethMsg);
         vm.prank(guardianAddr);
@@ -190,8 +206,7 @@ contract AgentSessionModuleTest is Harness {
         vm.startPrank(guardianAddr);
         feeRouter.payInCRDD(address(safeB), 2000e18); // safe B needs its own fee
         AgentSessionModule moduleB = registry.createAgent(
-            ISafe(address(safeB)), "Vesper", "", agentKey,
-            uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safeB)), "Vesper", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap
         );
         vm.stopPrank();
         vm.prank(guardianAddr);
@@ -233,7 +248,9 @@ contract AgentSessionModuleTest is Harness {
         uint256 newPerTx = perTxCap * 2;
         uint256 newDaily = dailyCap * 2;
         vm.prank(guardianAddr);
-        module.widenSession(agentKey, newExp, newPerTx, newDaily, _sig(_widenDigest(agentKey, newExp, newPerTx, newDaily)));
+        module.widenSession(
+            agentKey, newExp, newPerTx, newDaily, _sig(_widenDigest(agentKey, newExp, newPerTx, newDaily))
+        );
         vm.prank(agentKey);
         module.execute(targetSwap, 0.6 ether, ""); // now within raised caps
     }
@@ -307,8 +324,7 @@ contract AgentSessionModuleTest is Harness {
         vm.prank(guardianAddr);
         vm.expectRevert(AbiCoder_());
         registry.createAgent(
-            ISafe(address(safe2)), "NoPay", "", agentKey,
-            uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safe2)), "NoPay", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap
         );
     }
 
@@ -321,8 +337,7 @@ contract AgentSessionModuleTest is Harness {
         vm.startPrank(guardianAddr);
         feeRouter.payInCRDD(address(safe2), 2000e18);
         AgentSessionModule m2 = registry.createAgent(
-            ISafe(address(safe2)), "Vesper", "", agentKey,
-            uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safe2)), "Vesper", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap
         );
         vm.stopPrank();
         assertEq(uint8(registry.getAgent(address(safe2)).status), uint8(AgentRegistry.Status.Probation));

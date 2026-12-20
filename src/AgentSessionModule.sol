@@ -124,12 +124,7 @@ contract AgentSessionModule {
      * @notice Set the initial session. Callable once, before first use, by the
      *         guardian (onboarding) or the Safe itself (agent).
      */
-    function startSession(
-        address sessionKey,
-        uint64 expiresAt,
-        uint256 perTxCap,
-        uint256 dailyCap
-    ) external {
+    function startSession(address sessionKey, uint64 expiresAt, uint256 perTxCap, uint256 dailyCap) external {
         if (msg.sender != guardian && msg.sender != address(safe) && msg.sender != registry) revert NotGuardian();
         if (_session.sessionKey != address(0)) revert SessionInactive();
         _setSession(sessionKey, expiresAt, perTxCap, dailyCap);
@@ -140,12 +135,10 @@ contract AgentSessionModule {
      *         caps may not increase and no new targets may be granted (expiry
      *         may move freely — that is the renewal path, day 83 prompt).
      */
-    function rotateSession(
-        address sessionKey,
-        uint64 expiresAt,
-        uint256 perTxCap,
-        uint256 dailyCap
-    ) external onlyGuardian {
+    function rotateSession(address sessionKey, uint64 expiresAt, uint256 perTxCap, uint256 dailyCap)
+        external
+        onlyGuardian
+    {
         if (perTxCap > _session.perTxCap || dailyCap > _session.dailyCap) {
             revert WideningRequiresCoSignature();
         }
@@ -165,15 +158,7 @@ contract AgentSessionModule {
         bytes calldata agentSignature
     ) external onlyGuardian {
         bytes32 digest = keccak256(
-            abi.encode(
-                "CSI_WIDEN_SESSION_V1",
-                block.chainid,
-                address(safe),
-                sessionKey,
-                expiresAt,
-                perTxCap,
-                dailyCap
-            )
+            abi.encode("CSI_WIDEN_SESSION_V1", block.chainid, address(safe), sessionKey, expiresAt, perTxCap, dailyCap)
         );
         if (!_isSignedByAgent(_toEthSignedMessage(digest), agentSignature)) {
             revert InvalidSignature();
@@ -185,14 +170,8 @@ contract AgentSessionModule {
     /**
      * @notice 2-of-2 target grant: guardian sends, agent key co-signs.
      */
-    function widenAllowTarget(
-        address target,
-        bytes4 selector,
-        bytes calldata agentSignature
-    ) external onlyGuardian {
-        bytes32 digest = keccak256(
-            abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, address(safe), target, selector)
-        );
+    function widenAllowTarget(address target, bytes4 selector, bytes calldata agentSignature) external onlyGuardian {
+        bytes32 digest = keccak256(abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, address(safe), target, selector));
         if (!_isSignedByAgent(_toEthSignedMessage(digest), agentSignature)) {
             revert InvalidSignature();
         }
@@ -223,9 +202,7 @@ contract AgentSessionModule {
     }
 
     function changeGuardian(address newGuardian, bytes calldata agentSignature) external onlyGuardian {
-        bytes32 digest = keccak256(
-            abi.encode("CSI_CHANGE_GUARDIAN_V1", block.chainid, address(safe), newGuardian)
-        );
+        bytes32 digest = keccak256(abi.encode("CSI_CHANGE_GUARDIAN_V1", block.chainid, address(safe), newGuardian));
         if (!_isSignedByAgent(_toEthSignedMessage(digest), agentSignature)) {
             revert InvalidSignature();
         }
@@ -245,7 +222,7 @@ contract AgentSessionModule {
         _session.active = false;
         emit Revoked(msg.sender);
         if (registry != address(0)) {
-            (bool ok, ) = registry.call(abi.encodeWithSignature("markRevoked(address)", address(safe)));
+            (bool ok,) = registry.call(abi.encodeWithSignature("markRevoked(address)", address(safe)));
             ok; // registry notification is best-effort; the module itself is already dead
         }
     }

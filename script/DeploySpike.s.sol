@@ -6,8 +6,8 @@ import {FeeRouter} from "../src/FeeRouter.sol";
 import {AgentRegistry} from "../src/AgentRegistry.sol";
 import {IERC20, IPriceOracle} from "../src/FeeRouter.sol";
 
-interface IERC20Like // kept for the local mock wiring below
-{
+interface IERC20Like {
+    // kept for the local mock wiring below
     function transferFrom(address, address, uint256) external returns (bool);
     function transfer(address, uint256) external returns (bool);
 }
@@ -48,11 +48,22 @@ contract DeploySpikeLocal is Script {
 
 contract CrddMock {
     mapping(address => uint256) public balanceOf;
-    function transferFrom(address, address, uint256) external pure returns (bool) { return true; }
-    function transfer(address, uint256) external pure returns (bool) { return true; }
-    function mint(address to, uint256 v) external { balanceOf[to] += v; }
+
+    function transferFrom(address, address, uint256) external pure returns (bool) {
+        return true;
+    }
+
+    function transfer(address, uint256) external pure returns (bool) {
+        return true;
+    }
+
+    function mint(address to, uint256 v) external {
+        balanceOf[to] += v;
+    }
 }
 
 contract OracleMock {
-    function crddPerUsd() external pure returns (uint256) { return 2000e18; }
+    function crddPerUsd() external pure returns (uint256) {
+        return 2000e18;
+    }
 }

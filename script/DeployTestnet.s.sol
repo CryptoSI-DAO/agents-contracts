@@ -54,9 +54,8 @@ contract DeployTestnet is Script {
         {
             address[] memory owners = new address[](1);
             owners[0] = agentKey;
-            bytes memory setup = abi.encodeCall(
-                Safe.setup, (owners, 1, address(0), "", address(0), address(0), 0, payable(address(0)))
-            );
+            bytes memory setup =
+                abi.encodeCall(Safe.setup, (owners, 1, address(0), "", address(0), address(0), 0, payable(address(0))));
             vm.startBroadcast(deployerPk);
             safe = Safe(payable(SafeProxyFactory(factory).createProxyWithNonce(address(singleton), setup, uint256(1))));
             vm.stopBroadcast();
@@ -68,8 +67,13 @@ contract DeployTestnet is Script {
             crdd.approve(address(feeRouter), type(uint256).max);
             feeRouter.payInCRDD(address(safe), 2000e18);
             module = registry.createAgent(
-                ISafe(address(safe)), "Libra", "ipfs://arbsepolia-mandate", agentKey,
-                uint64(block.timestamp + 90 days), 0.5 ether, 0.5 ether
+                ISafe(address(safe)),
+                "Libra",
+                "ipfs://arbsepolia-mandate",
+                agentKey,
+                uint64(block.timestamp + 90 days),
+                0.5 ether,
+                0.5 ether
             );
             vm.stopBroadcast();
         }
@@ -83,8 +87,16 @@ contract DeployTestnet is Script {
             (uint8 v, bytes32 r, bytes32 s) = vm.sign(agentPk, txHash);
             vm.startBroadcast(deployerPk); // caller need not be the signer
             safe.execTransaction(
-                address(safe), 0, data, Enum.Operation.Call,
-                0, 0, 0, address(0), payable(address(0)), abi.encodePacked(r, s, v)
+                address(safe),
+                0,
+                data,
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(address(0)),
+                abi.encodePacked(r, s, v)
             );
             vm.stopBroadcast();
         }
@@ -121,14 +133,33 @@ contract TestCrdd is IERC20 {
     mapping(address => mapping(address => uint256)) public allowance;
     event Transfer(address indexed, address indexed, uint256);
     event Approval(address indexed, address indexed, uint256);
-    function mint(address to, uint256 v) external { balanceOf[to] += v; emit Transfer(address(0), to, v); }
-    function approve(address s, uint256 v) external returns (bool) { allowance[msg.sender][s] = v; emit Approval(msg.sender, s, v); return true; }
+
+    function mint(address to, uint256 v) external {
+        balanceOf[to] += v;
+        emit Transfer(address(0), to, v);
+    }
+
+    function approve(address s, uint256 v) external returns (bool) {
+        allowance[msg.sender][s] = v;
+        emit Approval(msg.sender, s, v);
+        return true;
+    }
+
     function transferFrom(address f, address t, uint256 v) external returns (bool) {
         require(balanceOf[f] >= v && allowance[f][msg.sender] >= v, "CRDD");
-        balanceOf[f] -= v; allowance[f][msg.sender] -= v; balanceOf[t] += v; emit Transfer(f, t, v); return true;
+        balanceOf[f] -= v;
+        allowance[f][msg.sender] -= v;
+        balanceOf[t] += v;
+        emit Transfer(f, t, v);
+        return true;
     }
+
     function transfer(address t, uint256 v) external returns (bool) {
-        require(balanceOf[msg.sender] >= v, "CRDD"); balanceOf[msg.sender] -= v; balanceOf[t] += v; emit Transfer(msg.sender, t, v); return true;
+        require(balanceOf[msg.sender] >= v, "CRDD");
+        balanceOf[msg.sender] -= v;
+        balanceOf[t] += v;
+        emit Transfer(msg.sender, t, v);
+        return true;
     }
 }
 

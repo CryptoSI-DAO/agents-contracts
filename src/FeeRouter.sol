@@ -42,7 +42,13 @@ contract FeeRouter is IFeeRouter {
 
     uint256 public rateCeilingCrddPerEth; // guard: refuse swaps above this rate
 
-    constructor(IERC20 crdd_, IPriceOracle oracle_, address treasury_, uint256 feeUsdCents_, uint256 rateCeilingCrddPerEth_) {
+    constructor(
+        IERC20 crdd_,
+        IPriceOracle oracle_,
+        address treasury_,
+        uint256 feeUsdCents_,
+        uint256 rateCeilingCrddPerEth_
+    ) {
         crdd = crdd_;
         oracle = oracle_;
         treasury = treasury_;

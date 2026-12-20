@@ -18,9 +18,7 @@ contract SignAndWiden is Script {
         ISafeLike safe = ISafeLike(address(module.safe()));
 
         // sign EXACTLY as the test suite does
-        bytes32 digest = keccak256(
-            abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, address(safe), target, bytes4(0))
-        );
+        bytes32 digest = keccak256(abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, address(safe), target, bytes4(0)));
         bytes32 message = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", digest));
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(agentPk, message);
         bytes memory sig = abi.encodePacked(r, s, v);

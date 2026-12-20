@@ -14,14 +14,29 @@ import {ISafe} from "../src/ISafe.sol";
 contract CrddToken is IERC20 {
     mapping(address => uint256) public balanceOf;
     mapping(address => mapping(address => uint256)) public allowance;
-    function mint(address to, uint256 v) external { balanceOf[to] += v; }
-    function approve(address s, uint256 v) external returns (bool) { allowance[msg.sender][s] = v; return true; }
+
+    function mint(address to, uint256 v) external {
+        balanceOf[to] += v;
+    }
+
+    function approve(address s, uint256 v) external returns (bool) {
+        allowance[msg.sender][s] = v;
+        return true;
+    }
+
     function transferFrom(address f, address t, uint256 v) external returns (bool) {
         require(balanceOf[f] >= v && allowance[f][msg.sender] >= v, "CRDD");
-        balanceOf[f] -= v; allowance[f][msg.sender] -= v; balanceOf[t] += v; return true;
+        balanceOf[f] -= v;
+        allowance[f][msg.sender] -= v;
+        balanceOf[t] += v;
+        return true;
     }
+
     function transfer(address t, uint256 v) external returns (bool) {
-        require(balanceOf[msg.sender] >= v, "CRDD"); balanceOf[msg.sender] -= v; balanceOf[t] += v; return true;
+        require(balanceOf[msg.sender] >= v, "CRDD");
+        balanceOf[msg.sender] -= v;
+        balanceOf[t] += v;
+        return true;
     }
 }
 
@@ -69,10 +84,8 @@ contract RealSafeIntegration is Test {
     function _deployRealSafe() internal returns (Safe) {
         address[] memory owners = new address[](1);
         owners[0] = agentKey; // SOLE OWNER invariant — the guardian is NOT an owner
-        bytes memory setup = abi.encodeCall(
-            Safe.setup,
-            (owners, 1, address(0), "", address(0), address(0), 0, payable(address(0)))
-        );
+        bytes memory setup =
+            abi.encodeCall(Safe.setup, (owners, 1, address(0), "", address(0), address(0), 0, payable(address(0))));
         return Safe(payable(address(factory.createProxyWithNonce(address(singleton), setup, uint256(0)))));
     }
 
@@ -85,9 +98,19 @@ contract RealSafeIntegration is Test {
     ///         attach to the execTransaction itself.
     function _buildEnable(address from, uint256 signerPk) internal view returns (bytes memory data, bytes memory sigs) {
         data = abi.encodeWithSignature("enableModule(address)", address(module));
-        bytes32 txHash = Safe(payable(address(safe))).getTransactionHash(
-            address(safe), 0, data, Enum.Operation.Call, 0, 0, 0, address(0), payable(address(0)), Safe(payable(address(safe))).nonce()
-        );
+        bytes32 txHash = Safe(payable(address(safe)))
+            .getTransactionHash(
+                address(safe),
+                0,
+                data,
+                Enum.Operation.Call,
+                0,
+                0,
+                0,
+                address(0),
+                payable(address(0)),
+                Safe(payable(address(safe))).nonce()
+            );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(signerPk, txHash);
         sigs = abi.encodePacked(r, s, v);
     }
@@ -95,8 +118,7 @@ contract RealSafeIntegration is Test {
     function _execEnable(bytes memory data, bytes memory sigs, address from) internal {
         vm.prank(from);
         safe.execTransaction(
-            address(safe), 0, data, Enum.Operation.Call,
-            0, 0, 0, address(0), payable(address(0)), sigs
+            address(safe), 0, data, Enum.Operation.Call, 0, 0, 0, address(0), payable(address(0)), sigs
         );
     }
 
@@ -109,8 +131,13 @@ contract RealSafeIntegration is Test {
         crdd.approve(address(feeRouter), type(uint256).max);
         feeRouter.payInCRDD(address(safe), 2000e18);
         module = registry.createAgent(
-            ISafe(address(safe)), "Libra", "ipfs://mandate", agentKey,
-            uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safe)),
+            "Libra",
+            "ipfs://mandate",
+            agentKey,
+            uint64(block.timestamp + 90 days),
+            perTxCap,
+            dailyCap
         );
         vm.stopPrank();
 
@@ -149,8 +176,7 @@ contract RealSafeIntegration is Test {
         crdd.approve(address(feeRouter), type(uint256).max);
         feeRouter.payInCRDD(address(safe), 2000e18);
         module = registry.createAgent(
-            ISafe(address(safe)), "X", "", agentKey,
-            uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safe)), "X", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap
         );
         vm.stopPrank();
         // non-owner signer (guardian) → GS026: the Safe rejects the signature

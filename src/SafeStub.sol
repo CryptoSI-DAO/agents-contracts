@@ -37,20 +37,21 @@ contract SafeStub is ISafe {
         uint256 value,
         bytes calldata data,
         uint8 /*operation*/
-    ) external returns (bool) {
+    )
+        external
+        returns (bool)
+    {
         if (!_modules[msg.sender]) revert ModuleNotEnabled();
-        (bool ok, ) = to.call{value: value}(data);
+        (bool ok,) = to.call{value: value}(data);
         return ok;
     }
 
-    function execTransactionFromModuleReturnData(
-        address to,
-        uint256 value,
-        bytes calldata data,
-        uint8 operation
-    ) external returns (bool, bytes memory) {
+    function execTransactionFromModuleReturnData(address to, uint256 value, bytes calldata data, uint8 operation)
+        external
+        returns (bool, bytes memory)
+    {
         if (!_modules[msg.sender]) revert ModuleNotEnabled();
-        (bool ok, ) = to.call{value: value}(data);
+        (bool ok,) = to.call{value: value}(data);
         return (ok, "");
     }
 
@@ -73,7 +74,7 @@ contract SafeStub is ISafe {
     ///         freeze the agent's own funds.
     function execByOwner(address to, uint256 value, bytes calldata data) external {
         if (msg.sender != _owners[0]) revert NotOwner();
-        (bool ok, ) = to.call{value: value}(data);
+        (bool ok,) = to.call{value: value}(data);
         require(ok, "owner exec failed");
         emit OwnerExec(msg.sender, to, value);
     }

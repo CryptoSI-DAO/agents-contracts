@@ -16,12 +16,8 @@ contract SignWidenTarget is Script {
         address target = vm.envAddress("WIDEN_TARGET");
         bytes4 selector = bytes4(vm.envOr("WIDEN_SELECTOR", bytes32(0)));
 
-        bytes32 digest = keccak256(
-            abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, safeAddr, target, selector)
-        );
-        bytes32 ethMsg = keccak256(
-            abi.encodePacked("\x19Ethereum Signed Message:\n32", digest)
-        );
+        bytes32 digest = keccak256(abi.encode("CSI_WIDEN_TARGET_V1", block.chainid, safeAddr, target, selector));
+        bytes32 ethMsg = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", digest));
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(agentPk, ethMsg);
         console.log("chainid :", block.chainid);
         console.log("safe    :", safeAddr);
