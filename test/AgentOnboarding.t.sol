@@ -117,7 +117,8 @@ contract Harness is Test {
             agentKey,
             uint64(block.timestamp + 90 days),
             perTxCap,
-            dailyCap
+            dailyCap,
+            false
         );
         safe.enableModule(address(module));
 
@@ -206,7 +207,7 @@ contract AgentSessionModuleTest is Harness {
         vm.startPrank(guardianAddr);
         feeRouter.payInCRDD(address(safeB), 2000e18); // safe B needs its own fee
         AgentSessionModule moduleB = registry.createAgent(
-            ISafe(address(safeB)), "Vesper", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safeB)), "Vesper", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap, false
         );
         vm.stopPrank();
         vm.prank(guardianAddr);
@@ -324,7 +325,7 @@ contract AgentSessionModuleTest is Harness {
         vm.prank(guardianAddr);
         vm.expectRevert(AbiCoder_());
         registry.createAgent(
-            ISafe(address(safe2)), "NoPay", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safe2)), "NoPay", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap, false
         );
     }
 
@@ -332,22 +333,20 @@ contract AgentSessionModuleTest is Harness {
         return AgentRegistry.FeeNotPaid.selector;
     }
 
-    function test_Registry_CreatesAfterFeePaid_ProbationThenAdmission() public {
+    function test_Registry_CreatesAfterFeePaid_ActiveFromBirth() public {
         SafeStub safe2 = new SafeStub(agentKey);
         vm.startPrank(guardianAddr);
         feeRouter.payInCRDD(address(safe2), 2000e18);
         AgentSessionModule m2 = registry.createAgent(
-            ISafe(address(safe2)), "Vesper", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap
+            ISafe(address(safe2)), "Vesper", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap, false
         );
         vm.stopPrank();
-        assertEq(uint8(registry.getAgent(address(safe2)).status), uint8(AgentRegistry.Status.Probation));
-        // admission is DAO-only
-        vm.prank(guardianAddr);
-        vm.expectRevert(AgentRegistry.NotDao.selector);
-        registry.admitAgent(ISafe(address(safe2)));
-        vm.prank(daoAddr);
-        registry.admitAgent(ISafe(address(safe2)));
+        // probation retired (Carl): agents are Active from creation
         assertEq(uint8(registry.getAgent(address(safe2)).status), uint8(AgentRegistry.Status.Active));
+        // admitAgent only applies to Probation — an Active agent reverts
+        vm.prank(daoAddr);
+        vm.expectRevert(AgentRegistry.WrongStatus.selector);
+        registry.admitAgent(ISafe(address(safe2)));
         // module wiring: enabling + executing through safe2
         safe2.enableModule(address(m2));
         assertTrue(safe2.isModuleEnabled(address(m2)));

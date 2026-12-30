@@ -80,7 +80,8 @@ contract AppFlowE2E is Script {
             agentAddr,
             uint64(block.timestamp + 90 days),
             0.5 ether,
-            0.5 ether
+            0.5 ether,
+            false
         );
         vm.stopBroadcast();
 

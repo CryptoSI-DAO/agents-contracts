@@ -54,6 +54,11 @@ contract AgentSessionModule {
     PausedBy public pausedBy;
     bool public revoked;
 
+    // Carl's "Everything" mode: when true, execute() skips the (target,
+    // selector) allow-lists — only revocation/pause/expiry still bind the
+    // agent. Caps stay guardian-tightenable at any time.
+    bool public unrestricted;
+
     uint256 internal constant DAY = 1 days;
 
     // --------------------------------------------------------------- events
@@ -66,6 +71,7 @@ contract AgentSessionModule {
     event Revoked(address indexed by);
     event ScopeWidened(address indexed guardian_, uint256 perTxCap, uint256 dailyCap);
     event GuardianChanged(address indexed newGuardian);
+    event UnrestrictedSet(bool enabled);
 
     // -------------------------------------------------------------- errors
     error NotSessionKey();
@@ -110,13 +116,15 @@ contract AgentSessionModule {
      * @notice Once-only wiring, called by the registry that deployed this
      *         module. Before initialize() the module is inert.
      */
-    function initialize(ISafe safe_, address guardian_, address dao_) external {
+    function initialize(ISafe safe_, address guardian_, address dao_, bool unrestricted_) external {
         if (initialized) revert AlreadyInitialized();
         if (msg.sender != registry) revert NotGuardian();
         initialized = true;
         safe = safe_;
         guardian = guardian_;
         dao = dao_;
+        unrestricted = unrestricted_;
+        emit UnrestrictedSet(unrestricted_);
     }
 
     // ------------------------------------------------------- session admin
@@ -239,9 +247,11 @@ contract AgentSessionModule {
         if (pausedBy != PausedBy.None) revert SessionPaused();
         if (!_session.active) revert SessionInactive();
         if (block.timestamp >= _session.expiresAt) revert SessionExpired();
-        if (!targetAllowed[target]) revert TargetNotAllowed();
         bytes4 selector = data.length >= 4 ? bytes4(data[:4]) : bytes4(0);
-        if (!selectorAllowed[target][selector]) revert SelectorNotAllowed();
+        if (!unrestricted) {
+            if (!targetAllowed[target]) revert TargetNotAllowed();
+            if (!selectorAllowed[target][selector]) revert SelectorNotAllowed();
+        }
 
         // rolling day bucket
         if (block.timestamp >= _session.dayStartedAt + DAY) {

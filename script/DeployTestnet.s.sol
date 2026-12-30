@@ -73,7 +73,8 @@ contract DeployTestnet is Script {
                 agentKey,
                 uint64(block.timestamp + 90 days),
                 0.5 ether,
-                0.5 ether
+                0.5 ether,
+                false
             );
             vm.stopBroadcast();
         }

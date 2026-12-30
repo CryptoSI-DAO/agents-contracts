@@ -67,13 +67,14 @@ contract AgentRegistry {
         address agentKey,
         uint64 sessionExpiry,
         uint256 perTxCap,
-        uint256 dailyCap
+        uint256 dailyCap,
+        bool unrestricted
     ) external returns (AgentSessionModule module) {
         if (_agents[address(safe)].status != Status.None) revert AlreadyRegistered();
         if (!feeRouter.isPaid(address(safe))) revert FeeNotPaid();
 
         module = new AgentSessionModule(address(this));
-        module.initialize(safe, msg.sender, dao);
+        module.initialize(safe, msg.sender, dao, unrestricted);
         module.startSession(agentKey, sessionExpiry, perTxCap, dailyCap);
 
         _agents[address(safe)] = Agent({
@@ -82,7 +83,9 @@ contract AgentRegistry {
             agentKey: agentKey,
             guardian: msg.sender,
             module: module,
-            status: Status.Probation,
+            // Probation retired (Carl): agents are Active from birth; admitAgent
+            // remains for any future re-admission flow.
+            status: Status.Active,
             onboardedAt: uint64(block.timestamp)
         });
         _roster.push(address(safe));
