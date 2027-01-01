@@ -67,14 +67,16 @@ contract DeployTestnet is Script {
             crdd.approve(address(feeRouter), type(uint256).max);
             feeRouter.payInCRDD(address(safe), 2000e18);
             module = registry.createAgent(
-                ISafe(address(safe)),
-                "Libra",
-                "ipfs://arbsepolia-mandate",
-                agentKey,
-                uint64(block.timestamp + 90 days),
-                0.5 ether,
-                0.5 ether,
-                false
+                AgentRegistry.Onboard({
+                    safe: ISafe(address(safe)),
+                    name: "Libra",
+                    mandateURI: "ipfs://arbsepolia-mandate",
+                    agentKey: agentKey,
+                    sessionExpiry: uint64(block.timestamp + 90 days),
+                    perTxCap: 0.5 ether,
+                    dailyCap: 0.5 ether,
+                    unrestricted: false
+                })
             );
             vm.stopBroadcast();
         }

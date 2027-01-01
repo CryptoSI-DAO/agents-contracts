@@ -111,14 +111,16 @@ contract Harness is Test {
         // onboarding: guardian creates agent (module deployed + session started)
         vm.prank(guardianAddr);
         module = registry.createAgent(
-            ISafe(address(safe)),
-            "Libra",
-            "ipfs://mandate",
-            agentKey,
-            uint64(block.timestamp + 90 days),
-            perTxCap,
-            dailyCap,
-            false
+            AgentRegistry.Onboard({
+                safe: ISafe(address(safe)),
+                name: "Libra",
+                mandateURI: "ipfs://mandate",
+                agentKey: agentKey,
+                sessionExpiry: uint64(block.timestamp + 90 days),
+                perTxCap: perTxCap,
+                dailyCap: dailyCap,
+                unrestricted: false
+            })
         );
         safe.enableModule(address(module));
 
@@ -207,7 +209,16 @@ contract AgentSessionModuleTest is Harness {
         vm.startPrank(guardianAddr);
         feeRouter.payInCRDD(address(safeB), 2000e18); // safe B needs its own fee
         AgentSessionModule moduleB = registry.createAgent(
-            ISafe(address(safeB)), "Vesper", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap, false
+            AgentRegistry.Onboard({
+                safe: ISafe(address(safeB)),
+                name: "Vesper",
+                mandateURI: "",
+                agentKey: agentKey,
+                sessionExpiry: uint64(block.timestamp + 90 days),
+                perTxCap: perTxCap,
+                dailyCap: dailyCap,
+                unrestricted: false
+            })
         );
         vm.stopPrank();
         vm.prank(guardianAddr);
@@ -325,7 +336,16 @@ contract AgentSessionModuleTest is Harness {
         vm.prank(guardianAddr);
         vm.expectRevert(AbiCoder_());
         registry.createAgent(
-            ISafe(address(safe2)), "NoPay", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap, false
+            AgentRegistry.Onboard({
+                safe: ISafe(address(safe2)),
+                name: "NoPay",
+                mandateURI: "",
+                agentKey: agentKey,
+                sessionExpiry: uint64(block.timestamp + 90 days),
+                perTxCap: perTxCap,
+                dailyCap: dailyCap,
+                unrestricted: false
+            })
         );
     }
 
@@ -338,7 +358,16 @@ contract AgentSessionModuleTest is Harness {
         vm.startPrank(guardianAddr);
         feeRouter.payInCRDD(address(safe2), 2000e18);
         AgentSessionModule m2 = registry.createAgent(
-            ISafe(address(safe2)), "Vesper", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap, false
+            AgentRegistry.Onboard({
+                safe: ISafe(address(safe2)),
+                name: "Vesper",
+                mandateURI: "",
+                agentKey: agentKey,
+                sessionExpiry: uint64(block.timestamp + 90 days),
+                perTxCap: perTxCap,
+                dailyCap: dailyCap,
+                unrestricted: false
+            })
         );
         vm.stopPrank();
         // probation retired (Carl): agents are Active from creation

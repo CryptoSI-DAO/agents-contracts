@@ -35,6 +35,17 @@ contract AgentRegistry {
     mapping(address => Agent) internal _agents; // key: Safe address
     address[] internal _roster;
 
+    struct Onboard {
+        ISafe safe; // agent's smart-account wallet (fee must be paid for it)
+        string name;
+        string mandateURI;
+        address agentKey; // session key (identity anchor)
+        uint64 sessionExpiry; // 2^64-1 = no expiry (Everything mode)
+        uint256 perTxCap; // 2^256-1 = unlimited (Everything mode)
+        uint256 dailyCap; // 2^256-1 = unlimited (Everything mode)
+        bool unrestricted; // Everything mode: module skips allow-lists
+    }
+
     event AgentCreated(address indexed safe, string name, address indexed guardian, address indexed agentKey);
     event Admitted(address indexed safe);
     event MarkedRevoked(address indexed safe);
@@ -44,6 +55,7 @@ contract AgentRegistry {
     error AlreadyRegistered();
     error NotRegistered();
     error WrongStatus();
+    error ZeroGuardian();
 
     modifier onlyDao() {
         if (msg.sender != dao) revert NotDao();
@@ -60,36 +72,39 @@ contract AgentRegistry {
      *         verified on-chain for this Safe ("blocked until payment
      *         verifies" is enforced HERE, not in the client).
      */
-    function createAgent(
-        ISafe safe,
-        string calldata name,
-        string calldata mandateURI,
-        address agentKey,
-        uint64 sessionExpiry,
-        uint256 perTxCap,
-        uint256 dailyCap,
-        bool unrestricted
-    ) external returns (AgentSessionModule module) {
-        if (_agents[address(safe)].status != Status.None) revert AlreadyRegistered();
-        if (!feeRouter.isPaid(address(safe))) revert FeeNotPaid();
+    function createAgent(Onboard calldata o) external returns (AgentSessionModule module) {
+        module = _create(o, msg.sender);
+    }
+
+    /// @notice DAO-registrar onboarding: the DAO (treasury) fires the tx on
+    ///         behalf of a member and names the guardian, so custody lands
+    ///         with the member (not the EOA that broadcast it).
+    function createAgentFor(Onboard calldata o, address guardian) external onlyDao returns (AgentSessionModule module) {
+        module = _create(o, guardian);
+    }
+
+    function _create(Onboard calldata o, address guardian) internal returns (AgentSessionModule module) {
+        if (_agents[address(o.safe)].status != Status.None) revert AlreadyRegistered();
+        if (!feeRouter.isPaid(address(o.safe))) revert FeeNotPaid();
+        if (guardian == address(0)) revert ZeroGuardian();
 
         module = new AgentSessionModule(address(this));
-        module.initialize(safe, msg.sender, dao, unrestricted);
-        module.startSession(agentKey, sessionExpiry, perTxCap, dailyCap);
+        module.initialize(o.safe, guardian, dao, o.unrestricted);
+        module.startSession(o.agentKey, o.sessionExpiry, o.perTxCap, o.dailyCap);
 
-        _agents[address(safe)] = Agent({
-            name: name,
-            mandateURI: mandateURI,
-            agentKey: agentKey,
-            guardian: msg.sender,
+        _agents[address(o.safe)] = Agent({
+            name: o.name,
+            mandateURI: o.mandateURI,
+            agentKey: o.agentKey,
+            guardian: guardian,
             module: module,
             // Probation retired (Carl): agents are Active from birth; admitAgent
             // remains for any future re-admission flow.
             status: Status.Active,
             onboardedAt: uint64(block.timestamp)
         });
-        _roster.push(address(safe));
-        emit AgentCreated(address(safe), name, msg.sender, agentKey);
+        _roster.push(address(o.safe));
+        emit AgentCreated(address(o.safe), o.name, guardian, o.agentKey);
     }
 
     /**

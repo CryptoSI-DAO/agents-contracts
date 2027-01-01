@@ -131,14 +131,16 @@ contract RealSafeIntegration is Test {
         crdd.approve(address(feeRouter), type(uint256).max);
         feeRouter.payInCRDD(address(safe), 2000e18);
         module = registry.createAgent(
-            ISafe(address(safe)),
-            "Libra",
-            "ipfs://mandate",
-            agentKey,
-            uint64(block.timestamp + 90 days),
-            perTxCap,
-            dailyCap,
-            false
+            AgentRegistry.Onboard({
+                safe: ISafe(address(safe)),
+                name: "Libra",
+                mandateURI: "ipfs://mandate",
+                agentKey: agentKey,
+                sessionExpiry: uint64(block.timestamp + 90 days),
+                perTxCap: perTxCap,
+                dailyCap: dailyCap,
+                unrestricted: false
+            })
         );
         vm.stopPrank();
 
@@ -177,7 +179,16 @@ contract RealSafeIntegration is Test {
         crdd.approve(address(feeRouter), type(uint256).max);
         feeRouter.payInCRDD(address(safe), 2000e18);
         module = registry.createAgent(
-            ISafe(address(safe)), "X", "", agentKey, uint64(block.timestamp + 90 days), perTxCap, dailyCap, false
+            AgentRegistry.Onboard({
+                safe: ISafe(address(safe)),
+                name: "X",
+                mandateURI: "",
+                agentKey: agentKey,
+                sessionExpiry: uint64(block.timestamp + 90 days),
+                perTxCap: perTxCap,
+                dailyCap: dailyCap,
+                unrestricted: false
+            })
         );
         vm.stopPrank();
         // non-owner signer (guardian) → GS026: the Safe rejects the signature

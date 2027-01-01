@@ -74,14 +74,16 @@ contract AppFlowE2E is Script {
         vm.startBroadcast(guardianPk);
         AgentRegistry registry = AgentRegistry(REGISTRY);
         AgentSessionModule module = registry.createAgent(
-            ISafe(safe),
-            "E2E-Spock",
-            "ipfs://pending",
-            agentAddr,
-            uint64(block.timestamp + 90 days),
-            0.5 ether,
-            0.5 ether,
-            false
+            AgentRegistry.Onboard({
+                safe: ISafe(safe),
+                name: "E2E-Spock",
+                mandateURI: "ipfs://pending",
+                agentKey: agentAddr,
+                sessionExpiry: uint64(block.timestamp + 90 days),
+                perTxCap: 0.5 ether,
+                dailyCap: 0.5 ether,
+                unrestricted: false
+            })
         );
         vm.stopBroadcast();
 
